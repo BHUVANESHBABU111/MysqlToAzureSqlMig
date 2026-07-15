@@ -1,0 +1,69 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "SnowflakeAzureTransfer"
+		},
+		"AzureDataLakeStorage1_accountKey": {
+			"value": ""
+		},
+		"AzureDatabricks1_accessToken": {
+			"value": ""
+		},
+		"Snowflake1_password": {
+			"value": ""
+		},
+		"ls_ablob_connectionString": {
+			"value": ""
+		},
+		"ls_adls_raw_accountKey": {
+			"value": ""
+		},
+		"ls_azure_database_password": {
+			"value": ""
+		},
+		"ls_local_mysql_password": {
+			"value": ""
+		},
+		"AzureDataLakeStorage1_properties_typeProperties_url": {
+			"value": "https://bhuvaneshsnowflaketest.dfs.core.windows.net/"
+		},
+		"AzureDatabricks1_properties_typeProperties_existingClusterId": {
+			"value": "0703-100253-9i1mueua"
+		},
+		"Snowflake1_properties_typeProperties_database": {
+			"value": "azure_db"
+		},
+		"Snowflake1_properties_typeProperties_role": {
+			"value": "AccountAdmin"
+		},
+		"ls_adls_raw_properties_typeProperties_url": {
+			"value": "https://projectdldemo.dfs.core.windows.net/"
+		},
+		"ls_azure_database_properties_typeProperties_server": {
+			"value": "bhuvaneshmydatabase.database.windows.net"
+		},
+		"ls_azure_database_properties_typeProperties_database": {
+			"value": "AZDOPAT1"
+		},
+		"ls_azure_database_properties_typeProperties_userName": {
+			"value": "ADF"
+		},
+		"ls_http_ECDC_Europe_properties_typeProperties_url": {
+			"value": "@{linkedService().sourceBaseURL}"
+		},
+		"ls_local_mysql_properties_typeProperties_server": {
+			"value": "127.0.0.1"
+		},
+		"ls_local_mysql_properties_typeProperties_database": {
+			"value": "ems"
+		},
+		"ls_local_mysql_properties_typeProperties_username": {
+			"value": "root"
+		},
+		"Event Trigger_properties_typeProperties_scope": {
+			"value": "/subscriptions/8b476a87-289c-4717-b7e3-c9a279e976bf/resourceGroups/Practice_project/providers/Microsoft.Storage/storageAccounts/bhuvaneshstoragepractice"
+		}
+	}
+}

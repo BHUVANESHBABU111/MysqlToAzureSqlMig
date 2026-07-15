@@ -1,0 +1,202 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "SnowflakeAzureTransfer"
+		},
+		"AzureDataLakeStorage1_accountKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accountKey' of 'AzureDataLakeStorage1'"
+		},
+		"AzureDatabricks1_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'AzureDatabricks1'"
+		},
+		"Snowflake1_password": {
+			"type": "secureString",
+			"metadata": "Secure string for 'password' of 'Snowflake1'"
+		},
+		"ls_ablob_connectionString": {
+			"type": "secureString",
+			"metadata": "Secure string for 'connectionString' of 'ls_ablob'"
+		},
+		"ls_adls_raw_accountKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accountKey' of 'ls_adls_raw'"
+		},
+		"ls_azure_database_password": {
+			"type": "secureString",
+			"metadata": "Secure string for 'password' of 'ls_azure_database'"
+		},
+		"ls_local_mysql_password": {
+			"type": "secureString",
+			"metadata": "Secure string for 'password' of 'ls_local_mysql'"
+		},
+		"AzureDataLakeStorage1_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://bhuvaneshsnowflaketest.dfs.core.windows.net/"
+		},
+		"AzureDatabricks1_properties_typeProperties_existingClusterId": {
+			"type": "string",
+			"defaultValue": "0703-100253-9i1mueua"
+		},
+		"Snowflake1_properties_typeProperties_database": {
+			"type": "string",
+			"defaultValue": "azure_db"
+		},
+		"Snowflake1_properties_typeProperties_role": {
+			"type": "string",
+			"defaultValue": "AccountAdmin"
+		},
+		"ls_adls_raw_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://projectdldemo.dfs.core.windows.net/"
+		},
+		"ls_azure_database_properties_typeProperties_server": {
+			"type": "string",
+			"defaultValue": "bhuvaneshmydatabase.database.windows.net"
+		},
+		"ls_azure_database_properties_typeProperties_database": {
+			"type": "string",
+			"defaultValue": "AZDOPAT1"
+		},
+		"ls_azure_database_properties_typeProperties_userName": {
+			"type": "string",
+			"defaultValue": "ADF"
+		},
+		"ls_http_ECDC_Europe_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "@{linkedService().sourceBaseURL}"
+		},
+		"ls_local_mysql_properties_typeProperties_server": {
+			"type": "string",
+			"defaultValue": "127.0.0.1"
+		},
+		"ls_local_mysql_properties_typeProperties_database": {
+			"type": "string",
+			"defaultValue": "ems"
+		},
+		"ls_local_mysql_properties_typeProperties_username": {
+			"type": "string",
+			"defaultValue": "root"
+		},
+		"Event Trigger_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/8b476a87-289c-4717-b7e3-c9a279e976bf/resourceGroups/Practice_project/providers/Microsoft.Storage/storageAccounts/bhuvaneshstoragepractice"
+		},
+		"containerUri": {
+			"type": "string",
+			"metadata": "URI to storage account containing linked ARM templates"
+		},
+		"containerSasToken": {
+			"type": "string",
+			"metadata": "Sas token to storage account containing linked ARM templates"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "SnowflakeAzureTransfer_ArmTemplate_0",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_0.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					},
+					"AzureDataLakeStorage1_accountKey": {
+						"value": "[parameters('AzureDataLakeStorage1_accountKey')]"
+					},
+					"AzureDatabricks1_accessToken": {
+						"value": "[parameters('AzureDatabricks1_accessToken')]"
+					},
+					"Snowflake1_password": {
+						"value": "[parameters('Snowflake1_password')]"
+					},
+					"ls_ablob_connectionString": {
+						"value": "[parameters('ls_ablob_connectionString')]"
+					},
+					"ls_adls_raw_accountKey": {
+						"value": "[parameters('ls_adls_raw_accountKey')]"
+					},
+					"ls_azure_database_password": {
+						"value": "[parameters('ls_azure_database_password')]"
+					},
+					"ls_local_mysql_password": {
+						"value": "[parameters('ls_local_mysql_password')]"
+					},
+					"AzureDataLakeStorage1_properties_typeProperties_url": {
+						"value": "[parameters('AzureDataLakeStorage1_properties_typeProperties_url')]"
+					},
+					"AzureDatabricks1_properties_typeProperties_existingClusterId": {
+						"value": "[parameters('AzureDatabricks1_properties_typeProperties_existingClusterId')]"
+					},
+					"Snowflake1_properties_typeProperties_database": {
+						"value": "[parameters('Snowflake1_properties_typeProperties_database')]"
+					},
+					"Snowflake1_properties_typeProperties_role": {
+						"value": "[parameters('Snowflake1_properties_typeProperties_role')]"
+					},
+					"ls_adls_raw_properties_typeProperties_url": {
+						"value": "[parameters('ls_adls_raw_properties_typeProperties_url')]"
+					},
+					"ls_azure_database_properties_typeProperties_server": {
+						"value": "[parameters('ls_azure_database_properties_typeProperties_server')]"
+					},
+					"ls_azure_database_properties_typeProperties_database": {
+						"value": "[parameters('ls_azure_database_properties_typeProperties_database')]"
+					},
+					"ls_azure_database_properties_typeProperties_userName": {
+						"value": "[parameters('ls_azure_database_properties_typeProperties_userName')]"
+					},
+					"ls_http_ECDC_Europe_properties_typeProperties_url": {
+						"value": "[parameters('ls_http_ECDC_Europe_properties_typeProperties_url')]"
+					},
+					"ls_local_mysql_properties_typeProperties_server": {
+						"value": "[parameters('ls_local_mysql_properties_typeProperties_server')]"
+					},
+					"ls_local_mysql_properties_typeProperties_database": {
+						"value": "[parameters('ls_local_mysql_properties_typeProperties_database')]"
+					},
+					"ls_local_mysql_properties_typeProperties_username": {
+						"value": "[parameters('ls_local_mysql_properties_typeProperties_username')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "SnowflakeAzureTransfer_ArmTemplate_1",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_1.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					},
+					"Event Trigger_properties_typeProperties_scope": {
+						"value": "[parameters('Event Trigger_properties_typeProperties_scope')]"
+					}
+				}
+			},
+			"dependsOn": [
+				"[resourceId('Microsoft.Resources/deployments', 'SnowflakeAzureTransfer_ArmTemplate_0')]"
+			]
+		}
+	]
+}
