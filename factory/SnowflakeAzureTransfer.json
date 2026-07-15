@@ -1,0 +1,15 @@
+{
+	"name": "SnowflakeAzureTransfer",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true
+		}
+	},
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "4714f75d-efe3-4748-912c-86db284cc7e1",
+		"tenantId": "0a963b43-92a1-4a70-9f69-be74f1e6140f"
+	}
+}

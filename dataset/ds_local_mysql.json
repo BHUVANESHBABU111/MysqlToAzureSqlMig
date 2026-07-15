@@ -1,0 +1,16 @@
+{
+	"name": "ds_local_mysql",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_local_mysql",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "MySqlTable",
+		"schema": [],
+		"typeProperties": {
+			"tableName": "`employees`"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

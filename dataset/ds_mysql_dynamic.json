@@ -1,0 +1,24 @@
+{
+	"name": "ds_mysql_dynamic",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_local_mysql",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"TableName": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "MySqlTable",
+		"schema": [],
+		"typeProperties": {
+			"tableName": {
+				"value": "@dataset().TableName",
+				"type": "Expression"
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

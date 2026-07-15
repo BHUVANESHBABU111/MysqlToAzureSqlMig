@@ -1,0 +1,573 @@
+{
+	"name": "pl_mysql_to_azuresqldatabase",
+	"properties": {
+		"activities": [
+			{
+				"name": "FetchTablesFromMysql",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "MySqlSource",
+						"query": "select table_name from information_schema.tables where table_schema = 'ems';"
+					},
+					"dataset": {
+						"referenceName": "ds_mysql_dynamic",
+						"type": "DatasetReference",
+						"parameters": {
+							"TableName": "employee"
+						}
+					},
+					"firstRowOnly": false
+				}
+			},
+			{
+				"name": "ForEach1",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "FetchTablesFromMysql",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('FetchTablesFromMysql').output.value",
+						"type": "Expression"
+					},
+					"activities": [
+						{
+							"name": "AzureTableExist",
+							"type": "Lookup",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "select count(*) as TableCount from information_schema.tables where Table_name = '@{item().Table_name}'",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"dataset": {
+									"referenceName": "AzureSqlTable2",
+									"type": "DatasetReference"
+								},
+								"firstRowOnly": true
+							}
+						},
+						{
+							"name": "If Condition1",
+							"type": "IfCondition",
+							"dependsOn": [
+								{
+									"activity": "AzureTableExist",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"expression": {
+									"value": "@equals(activity('AzureTableExist').output.firstRow.TableCount,0)",
+									"type": "Expression"
+								},
+								"ifFalseActivities": [
+									{
+										"name": "LastLoadedTime",
+										"type": "Lookup",
+										"dependsOn": [],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "AzureSqlSource",
+												"sqlReaderQuery": {
+													"value": "select lastloadedtime from loadhistory \nwhere TableName = '@{item().TABLE_NAME}'",
+													"type": "Expression"
+												},
+												"queryTimeout": "02:00:00",
+												"partitionOption": "None"
+											},
+											"dataset": {
+												"referenceName": "AzureSqlTable2",
+												"type": "DatasetReference"
+											}
+										}
+									},
+									{
+										"name": "CreateStageTable",
+										"type": "DatabricksNotebook",
+										"dependsOn": [
+											{
+												"activity": "LastLoadedTime",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"notebookPath": "/Users/balaji060203@gmail.com/CreateStageTable",
+											"baseParameters": {
+												"TableName": {
+													"value": "@item().TABLE_NAME",
+													"type": "Expression"
+												}
+											}
+										},
+										"linkedServiceName": {
+											"referenceName": "AzureDatabricks1",
+											"type": "LinkedServiceReference"
+										}
+									},
+									{
+										"name": "CopyToStage",
+										"type": "Copy",
+										"dependsOn": [
+											{
+												"activity": "CreateStageTable",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "MySqlSource",
+												"query": {
+													"value": "@concat(\n'SELECT * FROM ',\nitem().TABLE_NAME,\n' WHERE ModifiedDate > ''',\nactivity('LastLoadedTime').output.firstRow.LastLoadedTime,\n''''\n)\n ",
+													"type": "Expression"
+												}
+											},
+											"sink": {
+												"type": "AzureSqlSink",
+												"writeBehavior": "insert",
+												"sqlWriterUseTableLock": false
+											},
+											"enableStaging": false,
+											"translator": {
+												"type": "TabularTranslator",
+												"typeConversion": true,
+												"typeConversionSettings": {
+													"allowDataTruncation": true,
+													"treatBooleanAsNumber": false
+												}
+											}
+										},
+										"inputs": [
+											{
+												"referenceName": "ds_local_mysql",
+												"type": "DatasetReference"
+											}
+										],
+										"outputs": [
+											{
+												"referenceName": "AzureSqlTable1",
+												"type": "DatasetReference",
+												"parameters": {
+													"TableName": {
+														"value": "@concat(item().TABLE_NAME,'_stage')",
+														"type": "Expression"
+													}
+												}
+											}
+										]
+									},
+									{
+										"name": "MergeStageToMain",
+										"type": "DatabricksNotebook",
+										"dependsOn": [
+											{
+												"activity": "CopyToStage",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"notebookPath": "/Users/balaji060203@gmail.com/CreateStageTable",
+											"baseParameters": {
+												"TableName": {
+													"value": "@item().TABLE_NAME",
+													"type": "Expression"
+												}
+											}
+										},
+										"linkedServiceName": {
+											"referenceName": "AzureDatabricks1",
+											"type": "LinkedServiceReference"
+										}
+									},
+									{
+										"name": "UpdateLoadHistory",
+										"type": "Script",
+										"dependsOn": [
+											{
+												"activity": "MergeStageToMain",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"linkedServiceName": {
+											"referenceName": "ls_azure_database",
+											"type": "LinkedServiceReference"
+										},
+										"typeProperties": {
+											"scripts": [
+												{
+													"type": "Query",
+													"text": {
+														"value": "@concat(\n'IF EXISTS (SELECT 1 FROM LoadHistory WHERE TableName = ''',\nitem().TABLE_NAME,\n''')\nBEGIN\n    UPDATE LoadHistory\n    SET LastLoadedTime = COALESCE(\n        (SELECT MAX(ModifiedDate) FROM ',\nitem().TABLE_NAME,\n'),\n        ''1900-01-01 00:00:00''\n    )\n    WHERE TableName = ''',\nitem().TABLE_NAME,\n''';\nEND\nELSE\nBEGIN\n    INSERT INTO LoadHistory (TableName, LastLoadedTime)\n    SELECT ''',\nitem().TABLE_NAME,\n''',\n    COALESCE(MAX(ModifiedDate), ''1900-01-01 00:00:00'')\n    FROM ',\nitem().TABLE_NAME,\n';\nEND'\n)",
+														"type": "Expression"
+													}
+												}
+											],
+											"scriptBlockExecutionTimeout": "02:00:00"
+										}
+									}
+								],
+								"ifTrueActivities": [
+									{
+										"name": "FetchColumnDetails",
+										"type": "Lookup",
+										"dependsOn": [],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "MySqlSource",
+												"query": {
+													"value": "SELECT\nGROUP_CONCAT(\nCONCAT(COLUMN_NAME,' ',COLUMN_TYPE)\nORDER BY ORDINAL_POSITION\nSEPARATOR ', '\n) AS COLUMN_LIST\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA='ems'\nAND TABLE_NAME='@{item().TABLE_NAME}';",
+													"type": "Expression"
+												}
+											},
+											"dataset": {
+												"referenceName": "ds_mysql_dynamic",
+												"type": "DatasetReference",
+												"parameters": {
+													"TableName": "employees"
+												}
+											}
+										}
+									},
+									{
+										"name": "PassParameters",
+										"type": "DatabricksNotebook",
+										"dependsOn": [
+											{
+												"activity": "FetchColumnDetails",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"notebookPath": "/Users/balaji060203@gmail.com/CreateAzureTable",
+											"baseParameters": {
+												"TableName": {
+													"value": "@item().TABLE_NAME",
+													"type": "Expression"
+												},
+												"ColumnList": {
+													"value": "@activity('FetchColumnDetails').output.firstRow.COLUMN_LIST",
+													"type": "Expression"
+												}
+											}
+										},
+										"linkedServiceName": {
+											"referenceName": "AzureDatabricks1",
+											"type": "LinkedServiceReference"
+										}
+									},
+									{
+										"name": "Copy data1",
+										"type": "Copy",
+										"dependsOn": [
+											{
+												"activity": "PassParameters",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "MySqlSource"
+											},
+											"sink": {
+												"type": "AzureSqlSink",
+												"writeBehavior": "insert",
+												"sqlWriterUseTableLock": false,
+												"tableOption": "autoCreate",
+												"disableMetricsCollection": false
+											},
+											"enableStaging": false,
+											"translator": {
+												"type": "TabularTranslator",
+												"typeConversion": true,
+												"typeConversionSettings": {
+													"allowDataTruncation": true,
+													"treatBooleanAsNumber": false
+												}
+											}
+										},
+										"inputs": [
+											{
+												"referenceName": "ds_mysql_dynamic",
+												"type": "DatasetReference",
+												"parameters": {
+													"TableName": {
+														"value": "@item().TABLE_NAME",
+														"type": "Expression"
+													}
+												}
+											}
+										],
+										"outputs": [
+											{
+												"referenceName": "AzureSqlTable1",
+												"type": "DatasetReference",
+												"parameters": {
+													"TableName": {
+														"value": "@item().TABLE_NAME",
+														"type": "Expression"
+													}
+												}
+											}
+										]
+									},
+									{
+										"name": "UpdateLoadHistory_copy1",
+										"type": "Script",
+										"dependsOn": [
+											{
+												"activity": "PrimarykeyScript",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"linkedServiceName": {
+											"referenceName": "ls_azure_database",
+											"type": "LinkedServiceReference"
+										},
+										"typeProperties": {
+											"scripts": [
+												{
+													"type": "Query",
+													"text": {
+														"value": "@concat(\n'IF EXISTS (SELECT 1 FROM LoadHistory WHERE TableName = ''',\nitem().TABLE_NAME,\n''')\nBEGIN\n    UPDATE LoadHistory\n    SET LastLoadedTime = COALESCE(\n        (SELECT MAX(ModifiedDate) FROM ',\nitem().TABLE_NAME,\n'),\n        ''1900-01-01 00:00:00''\n    )\n    WHERE TableName = ''',\nitem().TABLE_NAME,\n''';\nEND\nELSE\nBEGIN\n    INSERT INTO LoadHistory (TableName, LastLoadedTime)\n    SELECT ''',\nitem().TABLE_NAME,\n''',\n    COALESCE(MAX(ModifiedDate), ''1900-01-01 00:00:00'')\n    FROM ',\nitem().TABLE_NAME,\n';\nEND'\n)",
+														"type": "Expression"
+													}
+												}
+											],
+											"scriptBlockExecutionTimeout": "02:00:00"
+										}
+									},
+									{
+										"name": "LookupPrimaryKey",
+										"type": "Lookup",
+										"dependsOn": [
+											{
+												"activity": "Copy data1",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "MySqlSource",
+												"query": {
+													"value": "select COLUMN_NAME\nfrom \ninformation_schema.key_column_usage\nwhere TABLE_SCHEMA = 'ems'\nand Table_name = '@{item().TABLE_NAME}'\nand constraint_name = 'PRIMARY';",
+													"type": "Expression"
+												}
+											},
+											"dataset": {
+												"referenceName": "ds_local_mysql",
+												"type": "DatasetReference"
+											}
+										}
+									},
+									{
+										"name": "PrimarykeyScript",
+										"type": "Script",
+										"dependsOn": [
+											{
+												"activity": "NotNullUpdate",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"linkedServiceName": {
+											"referenceName": "ls_azure_database",
+											"type": "LinkedServiceReference"
+										},
+										"typeProperties": {
+											"scripts": [
+												{
+													"type": "Query",
+													"text": {
+														"value": "@concat(\n'IF NOT EXISTS (\nSELECT 1\nFROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS\nWHERE TABLE_NAME = ''',\nitem().TABLE_NAME,\n''' AND CONSTRAINT_TYPE = ''PRIMARY KEY'')\nBEGIN\nALTER TABLE dbo.',\nitem().TABLE_NAME,\n' ADD CONSTRAINT PK_',\nitem().TABLE_NAME,\n' PRIMARY KEY(',\nactivity('LookupPrimaryKey').output.firstRow.COLUMN_NAME,\n');\nEND'\n)",
+														"type": "Expression"
+													}
+												}
+											],
+											"scriptBlockExecutionTimeout": "02:00:00"
+										}
+									},
+									{
+										"name": "NotNullUpdate",
+										"type": "Script",
+										"dependsOn": [
+											{
+												"activity": "LookupPrimaryKey",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"linkedServiceName": {
+											"referenceName": "ls_azure_database",
+											"type": "LinkedServiceReference"
+										},
+										"typeProperties": {
+											"scripts": [
+												{
+													"type": "Query",
+													"text": {
+														"value": "@concat(\n'IF NOT EXISTS (\nSELECT 1\nFROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS\nWHERE TABLE_NAME = ''',\nitem().TABLE_NAME,\n''' AND CONSTRAINT_TYPE = ''PRIMARY KEY'')\nBEGIN\nALTER TABLE dbo.',\nitem().TABLE_NAME,\n' Alter column ',\nactivity('LookupPrimaryKey').output.firstRow.COLUMN_NAME, ' INT NOT NULL ;\nEND'\n)",
+														"type": "Expression"
+													}
+												}
+											],
+											"scriptBlockExecutionTimeout": "02:00:00"
+										}
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		],
+		"annotations": [],
+		"lastPublishTime": "2026-07-07T13:28:11Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

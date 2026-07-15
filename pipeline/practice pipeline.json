@@ -1,0 +1,48 @@
+{
+	"name": "practice pipeline",
+	"properties": {
+		"activities": [
+			{
+				"name": "Set variable1",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [
+					{
+						"name": "time5"
+					}
+				],
+				"typeProperties": {
+					"variableName": "pipelineReturnValue",
+					"value": [
+						{
+							"key": "time6",
+							"value": {
+								"type": "Object",
+								"content": "@utcNow()"
+							}
+						}
+					],
+					"setSystemVariable": true
+				}
+			}
+		],
+		"variables": {
+			"time": {
+				"type": "Integer"
+			},
+			"time1": {
+				"type": "Integer"
+			},
+			"time3": {
+				"type": "Array"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-07-06T09:09:26Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

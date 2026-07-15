@@ -1,0 +1,25 @@
+{
+	"name": "Event Trigger",
+	"properties": {
+		"annotations": [],
+		"runtimeState": "Stopped",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "pl_copy_activity",
+					"type": "PipelineReference"
+				}
+			}
+		],
+		"type": "BlobEventsTrigger",
+		"typeProperties": {
+			"blobPathBeginsWith": "/population/blobs/population/",
+			"ignoreEmptyBlobs": true,
+			"scope": "/subscriptions/8b476a87-289c-4717-b7e3-c9a279e976bf/resourceGroups/Practice_project/providers/Microsoft.Storage/storageAccounts/bhuvaneshstoragepractice",
+			"events": [
+				"Microsoft.Storage.BlobCreated",
+				"Microsoft.Storage.BlobDeleted"
+			]
+		}
+	}
+}
